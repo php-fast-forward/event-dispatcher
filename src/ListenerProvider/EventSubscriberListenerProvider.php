@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace FastForward\EventDispatcher\ListenerProvider;
 
+use ArgumentCountError;
 use SplPriorityQueue;
 use FastForward\EventDispatcher\Event\NamedEvent;
 use FastForward\EventDispatcher\Exception\InvalidArgumentException;
@@ -75,8 +76,11 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
     /**
      * Register a subscriber and index its declared listeners.
      *
+     * Pass an instance for subscribers with constructor dependencies.
+     *
      * @param EventSubscriberInterface|string $eventSubscriber subscriber instance or subscriber class name
      *
+     * @throws ArgumentCountError when a nonempty subscriber class requires constructor arguments
      * @throws InvalidArgumentException thrown when the provided class name is not a Symfony event subscriber
      */
     public function addSubscriber(EventSubscriberInterface|string $eventSubscriber): void
@@ -89,6 +93,10 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
         }
 
         $subscribedEvents = \call_user_func([$eventSubscriber, 'getSubscribedEvents']);
+
+        if (\is_string($eventSubscriber) && [] !== $subscribedEvents) {
+            $eventSubscriber = new $eventSubscriber();
+        }
 
         foreach ($subscribedEvents as $eventName => $method) {
             if (\is_string($method)) {
