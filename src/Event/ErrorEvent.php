@@ -50,7 +50,8 @@ final class ErrorEvent extends Exception implements StoppableEventInterface
         Throwable $throwable,
         private bool $propagationStopped = false
     ) {
-        parent::__construct($throwable->getMessage(), $throwable->getCode(), $throwable);
+        $code = $throwable->getCode();
+        parent::__construct($throwable->getMessage(), \is_int($code) ? $code : 0, $throwable);
         $this->listener = $listener;
     }
 

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace FastForward\EventDispatcher\Tests\Event;
 
+use PDOException;
 use RuntimeException;
 use stdClass;
 use FastForward\EventDispatcher\Event\ErrorEvent;
@@ -46,6 +47,23 @@ final class ErrorEventTest extends TestCase
         self::assertSame($listener, $errorEvent->getListener());
         self::assertSame($throwable, $errorEvent->getThrowable());
         self::assertFalse($errorEvent->isPropagationStopped());
+    }
+
+    /**
+     * @return void
+     */
+    #[Test]
+    public function testTextCodeRemainsOnTheOriginalThrowable(): void
+    {
+        $original = new class extends PDOException {
+            protected $code = 'HY000';
+        };
+        $event = new ErrorEvent(new stdClass(), static fn(): null => null, $original);
+
+        self::assertSame(0, $event->getCode());
+        self::assertSame($original, $event->getPrevious());
+        self::assertSame($original, $event->getThrowable());
+        self::assertSame('HY000', $event->getThrowable()->getCode());
     }
 
     /**
