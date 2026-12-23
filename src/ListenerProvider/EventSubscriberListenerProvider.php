@@ -62,6 +62,10 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
     {
         $eventName = $event instanceof NamedEvent ? $event->getName() : $event::class;
 
+        if ($event instanceof NamedEvent && $event->wasDispatchedByClass() && $eventName === $event->getEvent()::class) {
+            return [];
+        }
+
         if (! isset($this->subscribedEvents[$eventName])) {
             return [];
         }

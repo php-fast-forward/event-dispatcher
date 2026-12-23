@@ -75,7 +75,7 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
             return $event->getEvent();
         }
 
-        return $this->dispatch(new NamedEvent($event, $eventName ?? $event::class));
+        return $this->dispatch(new NamedEvent($event, $eventName, classDispatched: true));
     }
 
     /**

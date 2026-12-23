@@ -22,6 +22,7 @@ use ArgumentCountError;
 use stdClass;
 use ArrayObject;
 use FastForward\EventDispatcher\Event\NamedEvent;
+use FastForward\EventDispatcher\EventDispatcher;
 use FastForward\EventDispatcher\Exception\InvalidArgumentException;
 use FastForward\EventDispatcher\ListenerProvider\EventSubscriberListenerProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,6 +35,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 #[CoversClass(EventSubscriberListenerProvider::class)]
 #[UsesClass(NamedEvent::class)]
+#[UsesClass(EventDispatcher::class)]
 #[UsesClass(InvalidArgumentException::class)]
 final class EventSubscriberListenerProviderTest extends TestCase
 {
@@ -115,6 +117,17 @@ final class EventSubscriberListenerProviderTest extends TestCase
 
             self::assertSame(['B', 'A', 'C'], $subscriber::$called);
         }
+
+        $dispatcher = new EventDispatcher($provider);
+        foreach ([null, null, stdClass::class, 'custom.event'] as $name) {
+            $subscriber::$called = [];
+            $dispatcher->dispatch($event, $name);
+            self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+        }
+
+        $subscriber::$called = [];
+        $dispatcher->dispatch(new NamedEvent($event));
+        self::assertSame(['B', 'A', 'C'], $subscriber::$called);
     }
 
     /**
