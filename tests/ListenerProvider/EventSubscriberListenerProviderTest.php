@@ -100,14 +100,20 @@ final class EventSubscriberListenerProviderTest extends TestCase
 
         $provider = new EventSubscriberListenerProvider($subscriber);
 
-        $listeners = iterator_to_array($provider->getListenersForEvent($event));
-
-        $subscriber::$called = [];
-        foreach ($listeners as $listener) {
+        foreach ($provider->getListenersForEvent($event) as $listener) {
             $listener($event);
+
+            break;
         }
 
-        self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+        for ($pass = 0; $pass < 2; ++$pass) {
+            $subscriber::$called = [];
+            foreach ($provider->getListenersForEvent($event) as $listener) {
+                $listener($event);
+            }
+
+            self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+        }
     }
 
     /**
@@ -228,6 +234,7 @@ final class EventSubscriberListenerProviderTest extends TestCase
         }
 
         self::assertTrue($subscriber::$called);
+        self::assertCount(1, iterator_to_array($provider->getListenersForEvent($namedEvent)));
     }
 
     /**

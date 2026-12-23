@@ -65,7 +65,7 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
             return [];
         }
 
-        foreach ($this->subscribedEvents[$eventName] as [$eventSubscriber, $method]) {
+        foreach (clone $this->subscribedEvents[$eventName] as [$eventSubscriber, $method]) {
             yield static function (object $event) use ($eventSubscriber, $method): void {
                 $eventSubscriber->{$method}($event instanceof NamedEvent ? $event->getEvent() : $event);
             };
