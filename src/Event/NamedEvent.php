@@ -37,12 +37,26 @@ final readonly class NamedEvent implements StoppableEventInterface
      *
      * @param object $event original event instance
      * @param string|null $name Explicit dispatch name. Defaults to the wrapped event class name.
+     * @param bool $classDispatched whether the dispatcher already delivered the original event by class
      */
     public function __construct(
         private object $event,
-        ?string $name = null
+        ?string $name = null,
+        private bool $classDispatched = false
     ) {
         $this->name = $name ?? $this->event::class;
+    }
+
+    /**
+     * Whether this wrapper follows delivery of the original event by class.
+     *
+     * @internal
+     *
+     * @return bool
+     */
+    public function wasDispatchedByClass(): bool
+    {
+        return $this->classDispatched;
     }
 
     /**
