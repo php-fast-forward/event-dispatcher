@@ -117,9 +117,10 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
      */
     private function handleThrowable(Throwable $throwable, object $event, callable $listener): void
     {
-        if ($event instanceof ErrorEvent) {
+        $error = $event instanceof NamedEvent ? $event->getEvent() : $event;
+        if ($error instanceof ErrorEvent) {
             // Rethrow the original exception to avoid recursive error dispatch.
-            throw $event->getThrowable();
+            throw $error->getThrowable();
         }
 
         $this->dispatch(new ErrorEvent($event, $listener, $throwable));

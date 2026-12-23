@@ -58,6 +58,75 @@ final class EventDispatcherTest extends TestCase
 
     /**
      * @return void
+     *
+     * @throws RuntimeException
+     */
+    public function testFailingErrorObserversDoNotReplaceTheOriginalFailure(): void
+    {
+        foreach (['direct', 'named', 'wildcard'] as $mode) {
+            $original = new RuntimeException('Application');
+            $provider = new class ($mode, $original) implements ListenerProviderInterface {
+                public int $errors = 0;
+                public int $namedErrors = 0;
+
+                /**
+                 * @param string $mode
+                 * @param RuntimeException $original
+                 */
+                public function __construct(
+                    private readonly string $mode,
+                    private readonly RuntimeException $original
+                ) {}
+
+                /**
+                 * @param object $event
+                 *
+                 * @return iterable
+                 *
+                 * @throws RuntimeException
+                 */
+                public function getListenersForEvent(object $event): iterable
+                {
+                    if ($event instanceof stdClass) {
+                        return [
+                            fn(): never => throw $this->original,
+                        ];
+                    }
+
+                    $named = $event instanceof NamedEvent;
+                    if ($named) {
+                        ++$this->namedErrors;
+                    } else {
+                        ++$this->errors;
+                    }
+
+                    if ($this->errors > 1 || ('direct' === $this->mode && $named)) {
+                        return [];
+                    }
+
+                    if ('named' === $this->mode && ! $named) {
+                        return [];
+                    }
+
+                    return [
+                        static fn(): never => throw new RuntimeException('Observer'),
+                    ];
+                }
+            };
+
+            try {
+                (new EventDispatcher($provider))->dispatch(new stdClass());
+                self::fail('Expected the application failure.');
+            } catch (RuntimeException $failure) {
+                self::assertSame($original, $failure);
+                self::assertSame(1, $provider->errors);
+                self::assertSame('named' === $mode ? 1 : 0, $provider->namedErrors);
+            }
+        }
+    }
+
+    /**
+     * @return void
      */
     #[Test]
     public function testDispatchWillInvokeAllListeners(): void
