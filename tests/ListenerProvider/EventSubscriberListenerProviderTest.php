@@ -22,6 +22,7 @@ use ArgumentCountError;
 use stdClass;
 use ArrayObject;
 use FastForward\EventDispatcher\Event\NamedEvent;
+use FastForward\EventDispatcher\EventDispatcher;
 use FastForward\EventDispatcher\Exception\InvalidArgumentException;
 use FastForward\EventDispatcher\ListenerProvider\EventSubscriberListenerProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,6 +35,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 #[CoversClass(EventSubscriberListenerProvider::class)]
 #[UsesClass(NamedEvent::class)]
+#[UsesClass(EventDispatcher::class)]
 #[UsesClass(InvalidArgumentException::class)]
 final class EventSubscriberListenerProviderTest extends TestCase
 {
@@ -101,13 +103,30 @@ final class EventSubscriberListenerProviderTest extends TestCase
 
         $provider = new EventSubscriberListenerProvider($subscriber);
 
-        $listeners = iterator_to_array($provider->getListenersForEvent($event));
-
-        $subscriber::$called = [];
-        foreach ($listeners as $listener) {
+        foreach ($provider->getListenersForEvent($event) as $listener) {
             $listener($event);
+
+            break;
         }
 
+        for ($pass = 0; $pass < 2; ++$pass) {
+            $subscriber::$called = [];
+            foreach ($provider->getListenersForEvent($event) as $listener) {
+                $listener($event);
+            }
+
+            self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+        }
+
+        $dispatcher = new EventDispatcher($provider);
+        foreach ([null, null, stdClass::class, 'custom.event'] as $name) {
+            $subscriber::$called = [];
+            $dispatcher->dispatch($event, $name);
+            self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+        }
+
+        $subscriber::$called = [];
+        $dispatcher->dispatch(new NamedEvent($event));
         self::assertSame(['B', 'A', 'C'], $subscriber::$called);
     }
 
@@ -233,6 +252,7 @@ final class EventSubscriberListenerProviderTest extends TestCase
         }
 
         self::assertTrue($subscriber::$called);
+        self::assertCount(1, iterator_to_array($provider->getListenersForEvent($namedEvent)));
     }
 
     /**
