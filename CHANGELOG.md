@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-24
+
+### Fixed
+
+- Preserve the original throwable and its text code when creating an error event. ([#26](https://github.com/php-fast-forward/event-dispatcher/pull/26), [#22](https://github.com/php-fast-forward/event-dispatcher/issues/22))
+- Instantiate subscriber class names once per registration when they declare listeners. ([#24](https://github.com/php-fast-forward/event-dispatcher/pull/24), [#21](https://github.com/php-fast-forward/event-dispatcher/issues/21))
+
 ## [1.1.3] - 2026-11-25
 
 ### Changed
@@ -58,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 **Full Changelog**: https://github.com/php-fast-forward/event-dispatcher/commits/v1.0.0
 
+[1.1.4]: https://github.com/php-fast-forward/event-dispatcher/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/php-fast-forward/event-dispatcher/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/php-fast-forward/event-dispatcher/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/php-fast-forward/event-dispatcher/compare/v1.1.0...v1.1.1
