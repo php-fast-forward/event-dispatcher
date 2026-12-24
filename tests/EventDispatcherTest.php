@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace FastForward\EventDispatcher\Tests;
 
+use PDOException;
 use stdClass;
 use RuntimeException;
 use FastForward\EventDispatcher\Event\NamedEvent;
@@ -275,5 +276,37 @@ final class EventDispatcherTest extends TestCase
         ;
 
         self::assertSame($event, $this->dispatcher->dispatch($namedEvent));
+    }
+
+    /**
+     * @return void
+     */
+    public function testDispatchPreservesTheListenerFailureWithATextCode(): void
+    {
+        $event = new stdClass();
+        $original = new class extends PDOException {
+            protected $code = 'HY000';
+        };
+        $observed = null;
+        $this->listenerProvider->getListenersForEvent($event)
+            ->willReturn([
+                static fn(): never => throw $original,
+            ])
+        ;
+        $this->listenerProvider->getListenersForEvent(
+            Argument::that(static fn(object $e): bool => $e instanceof ErrorEvent)
+        )
+            ->willReturn([static function (ErrorEvent $error) use (&$observed): void {
+                $observed = $error->getThrowable();
+            }])
+        ;
+
+        try {
+            $this->dispatcher->dispatch($event);
+            self::fail('The original failure must propagate.');
+        } catch (PDOException $exception) {
+            self::assertSame($original, $exception);
+            self::assertSame($original, $observed);
+        }
     }
 }
