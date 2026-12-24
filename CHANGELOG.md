@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Prevent failures in named error observers from recursively dispatching another error event. ([#27](https://github.com/php-fast-forward/event-dispatcher/pull/27), [#23](https://github.com/php-fast-forward/event-dispatcher/issues/23))
 - Preserve the original throwable and its text code when creating an error event. ([#26](https://github.com/php-fast-forward/event-dispatcher/pull/26), [#22](https://github.com/php-fast-forward/event-dispatcher/issues/22))
 - Instantiate subscriber class names once per registration when they declare listeners. ([#24](https://github.com/php-fast-forward/event-dispatcher/pull/24), [#21](https://github.com/php-fast-forward/event-dispatcher/issues/21))
 
