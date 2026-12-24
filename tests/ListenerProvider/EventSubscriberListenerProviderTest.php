@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace FastForward\EventDispatcher\Tests\ListenerProvider;
 
+use ArgumentCountError;
 use stdClass;
 use ArrayObject;
 use FastForward\EventDispatcher\Event\NamedEvent;
@@ -184,6 +185,10 @@ final class EventSubscriberListenerProviderTest extends TestCase
         }
 
         self::assertSame(['B', 'A'], $calls->getArrayCopy());
+
+        $this->expectException(ArgumentCountError::class);
+
+        new EventSubscriberListenerProvider($subscriber1::class);
     }
 
     /**
@@ -241,6 +246,64 @@ final class EventSubscriberListenerProviderTest extends TestCase
         );
 
         new EventSubscriberListenerProvider('stdClass');
+    }
+
+    /**
+     * @return void
+     */
+    public function testSubscriberClassCreatesOneInstanceForAllHandlers(): void
+    {
+        $subscriber = new class implements EventSubscriberInterface {
+            public static array $calls = [];
+            public static bool $empty = false;
+
+            /**
+             * @return array
+             */
+            public static function getSubscribedEvents(): array
+            {
+                if (self::$empty) {
+                    return [];
+                }
+
+                return [
+                    stdClass::class => [['last', 1], ['first', 2]],
+                ];
+            }
+
+            /**
+             * @return void
+             */
+            public function first(): void
+            {
+                self::$calls[] = [__FUNCTION__, $this];
+            }
+
+            /**
+             * @return void
+             */
+            public function last(): void
+            {
+                self::$calls[] = [__FUNCTION__, $this];
+            }
+        };
+
+        $added = new EventSubscriberListenerProvider();
+        $added->addSubscriber($subscriber::class);
+        foreach ([$added, new EventSubscriberListenerProvider($subscriber::class)] as $provider) {
+            $subscriber::$calls = [];
+            $event = new stdClass();
+            foreach ($provider->getListenersForEvent($event) as $listener) {
+                $listener($event);
+            }
+
+            self::assertSame(['first', 'last'], array_column($subscriber::$calls, 0));
+            self::assertSame($subscriber::$calls[0][1], $subscriber::$calls[1][1]);
+        }
+
+        $subscriber::$empty = true;
+        $empty = new EventSubscriberListenerProvider($subscriber::class);
+        self::assertCount(0, iterator_to_array($empty->getListenersForEvent(new stdClass())));
     }
 
     /**
