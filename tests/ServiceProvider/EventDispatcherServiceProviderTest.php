@@ -24,6 +24,7 @@ use Phly\EventDispatcher\ListenerProvider\ReflectionBasedListenerProvider;
 use FastForward\Config\ArrayConfig;
 use FastForward\Container\Factory\AliasFactory;
 use FastForward\Container\Factory\InvokableFactory;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use FastForward\EventDispatcher\ListenerProvider\EventSubscriberListenerProvider;
 use FastForward\EventDispatcher\ServiceProvider\Configuration\ConfiguredListenerProviderCollection;
 use FastForward\EventDispatcher\ServiceProvider\Configuration\ConfiguredPrioritizedListener;
@@ -47,6 +48,7 @@ use function FastForward\Container\container;
 #[UsesClass(ConfiguredListenerProviderCollection::class)]
 #[UsesClass(ConfiguredPrioritizedListener::class)]
 #[UsesClass(ConfiguredReflectionListener::class)]
+#[UsesClass(SubscriberRegistration::class)]
 #[UsesClass(EventSubscriberListenerProvider::class)]
 #[UsesClass(EventSubscriberListenerProviderExtension::class)]
 #[UsesClass(ListenerProviderAggregateExtension::class)]

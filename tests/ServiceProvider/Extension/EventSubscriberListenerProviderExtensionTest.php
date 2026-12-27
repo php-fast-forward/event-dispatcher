@@ -21,6 +21,7 @@ namespace FastForward\EventDispatcher\Tests\ServiceProvider\Extension;
 use ReflectionProperty;
 use stdClass;
 use FastForward\EventDispatcher\Exception\RuntimeException;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use FastForward\EventDispatcher\ListenerProvider\EventSubscriberListenerProvider;
 use FastForward\EventDispatcher\ServiceProvider\Configuration\ConfiguredListenerProviderCollection;
 use FastForward\EventDispatcher\ServiceProvider\Extension\EventSubscriberListenerProviderExtension;
@@ -34,6 +35,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 #[CoversClass(EventSubscriberListenerProviderExtension::class)]
 #[UsesClass(ConfiguredListenerProviderCollection::class)]
+#[UsesClass(SubscriberRegistration::class)]
 #[UsesClass(EventSubscriberListenerProvider::class)]
 #[UsesClass(RuntimeException::class)]
 final class EventSubscriberListenerProviderExtensionTest extends TestCase
