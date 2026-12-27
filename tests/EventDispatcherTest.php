@@ -154,7 +154,7 @@ final class EventDispatcherTest extends TestCase
         ;
 
         $this->listenerProvider
-            ->getListenersForEvent(new NamedEvent($event, classDispatched: true))
+            ->getListenersForEvent(new NamedEvent($event))
             ->willReturn([$listener2])
             ->shouldBeCalled()
         ;
@@ -194,7 +194,7 @@ final class EventDispatcherTest extends TestCase
         ;
 
         $this->listenerProvider
-            ->getListenersForEvent(new NamedEvent($event, $eventName, classDispatched: true))
+            ->getListenersForEvent(new NamedEvent($event, $eventName))
             ->willReturn([$listener1])
             ->shouldBeCalled()
         ;

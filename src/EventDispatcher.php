@@ -21,6 +21,7 @@ namespace FastForward\EventDispatcher;
 use FastForward\EventDispatcher\Event\NamedEvent;
 use Throwable;
 use FastForward\EventDispatcher\Event\ErrorEvent;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use Psr\EventDispatcher\ListenerProviderInterface;
 use Psr\EventDispatcher\StoppableEventInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyContractsEventDispatcherInterface;
@@ -63,7 +64,7 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
     {
         $listeners = $this->listenerProvider->getListenersForEvent($event);
 
-        $this->callListeners($listeners, $event);
+        $delivered = $this->callListeners($listeners, $event);
 
         if ($event instanceof StoppableEventInterface && $event->isPropagationStopped()) {
             return $event;
@@ -75,7 +76,10 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
             return $event->getEvent();
         }
 
-        return $this->dispatch(new NamedEvent($event, $eventName, classDispatched: true));
+        $namedEvent = new NamedEvent($event, $eventName);
+        $this->callListeners($this->listenerProvider->getListenersForEvent($namedEvent), $namedEvent, $delivered);
+
+        return $namedEvent->isPropagationStopped() ? $namedEvent : $event;
     }
 
     /**
@@ -83,16 +87,30 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
      *
      * @param iterable<callable> $listeners listeners resolved for the current event
      * @param object $event event instance passed to each listener
+     * @param array<int, SubscriberRegistration> $delivered registrations already invoked for the original event
+     *
+     * @return array<int, SubscriberRegistration> registrations invoked during this pass
      *
      * @throws Throwable thrown when listener failure handling rethrows an error
      */
-    private function callListeners(iterable $listeners, object $event): void
+    private function callListeners(iterable $listeners, object $event, array $delivered = []): array
     {
         $stoppable = $event instanceof StoppableEventInterface;
+        $called = [];
 
         foreach ($listeners as $listener) {
             if ($stoppable && $event->isPropagationStopped()) {
                 break;
+            }
+
+            // Wildcard listeners may intentionally observe both the event and its wrapper.
+            if ($listener instanceof SubscriberRegistration) {
+                $id = spl_object_id($listener);
+                if (isset($delivered[$id])) {
+                    continue;
+                }
+
+                $called[$id] = $listener;
             }
 
             try {
@@ -101,6 +119,8 @@ final readonly class EventDispatcher implements SymfonyContractsEventDispatcherI
                 $this->handleThrowable($throwable, $event, $listener);
             }
         }
+
+        return $called;
     }
 
     /**

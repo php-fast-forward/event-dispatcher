@@ -22,6 +22,7 @@ use ArgumentCountError;
 use SplPriorityQueue;
 use FastForward\EventDispatcher\Event\NamedEvent;
 use FastForward\EventDispatcher\Exception\InvalidArgumentException;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use Psr\EventDispatcher\ListenerProviderInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -62,18 +63,12 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
     {
         $eventName = $event instanceof NamedEvent ? $event->getName() : $event::class;
 
-        if ($event instanceof NamedEvent && $event->wasDispatchedByClass() && $eventName === $event->getEvent()::class) {
-            return [];
-        }
-
         if (! isset($this->subscribedEvents[$eventName])) {
             return [];
         }
 
-        foreach (clone $this->subscribedEvents[$eventName] as [$eventSubscriber, $method]) {
-            yield static function (object $event) use ($eventSubscriber, $method): void {
-                $eventSubscriber->{$method}($event instanceof NamedEvent ? $event->getEvent() : $event);
-            };
+        foreach (clone $this->subscribedEvents[$eventName] as $listener) {
+            yield $listener;
         }
     }
 
@@ -140,6 +135,6 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
         int $priority = 0,
     ): void {
         $this->subscribedEvents[$eventName] ??= new SplPriorityQueue();
-        $this->subscribedEvents[$eventName]->insert([$eventSubscriber, $method], $priority);
+        $this->subscribedEvents[$eventName]->insert(new SubscriberRegistration($eventSubscriber, $method), $priority);
     }
 }

@@ -24,16 +24,19 @@ use ArrayObject;
 use FastForward\EventDispatcher\Event\NamedEvent;
 use FastForward\EventDispatcher\EventDispatcher;
 use FastForward\EventDispatcher\Exception\InvalidArgumentException;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use FastForward\EventDispatcher\ListenerProvider\EventSubscriberListenerProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Psr\EventDispatcher\ListenerProviderInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * @internal
  */
 #[CoversClass(EventSubscriberListenerProvider::class)]
+#[CoversClass(SubscriberRegistration::class)]
 #[UsesClass(NamedEvent::class)]
 #[UsesClass(EventDispatcher::class)]
 #[UsesClass(InvalidArgumentException::class)]
@@ -128,6 +131,21 @@ final class EventSubscriberListenerProviderTest extends TestCase
         $subscriber::$called = [];
         $dispatcher->dispatch(new NamedEvent($event));
         self::assertSame(['B', 'A', 'C'], $subscriber::$called);
+
+        $delegate = static function (object $input) use ($provider): iterable {
+            if (! $input instanceof NamedEvent) {
+                return [];
+            }
+
+            return $provider->getListenersForEvent($input);
+        };
+        $namedOnly = self::createStub(ListenerProviderInterface::class);
+        $namedOnly->method('getListenersForEvent')
+            ->willReturnCallback($delegate);
+
+        $subscriber::$called = [];
+        (new EventDispatcher($namedOnly))->dispatch($event);
+        self::assertSame(['B', 'A', 'C'], $subscriber::$called);
     }
 
     /**
@@ -218,7 +236,7 @@ final class EventSubscriberListenerProviderTest extends TestCase
         $event = new stdClass();
 
         $subscriber = new class implements EventSubscriberInterface {
-            public static bool $called = false;
+            public array $calls = [];
 
             /**
              * @return array
@@ -237,7 +255,7 @@ final class EventSubscriberListenerProviderTest extends TestCase
              */
             public function handle($e): void
             {
-                self::$called = true;
+                $this->calls[] = $e;
             }
         };
 
@@ -246,13 +264,16 @@ final class EventSubscriberListenerProviderTest extends TestCase
 
         $listeners = iterator_to_array($provider->getListenersForEvent($namedEvent));
 
-        $subscriber::$called = false;
         foreach ($listeners as $listener) {
             $listener($namedEvent);
         }
 
-        self::assertTrue($subscriber::$called);
+        self::assertSame([$event], $subscriber->calls);
         self::assertCount(1, iterator_to_array($provider->getListenersForEvent($namedEvent)));
+
+        $subscriber->calls = [];
+        (new EventDispatcher($provider))->dispatch($event, 'custom.event');
+        self::assertSame([$event], $subscriber->calls);
     }
 
     /**
@@ -364,6 +385,20 @@ final class EventSubscriberListenerProviderTest extends TestCase
             $listener($event);
         }
 
+        self::assertTrue($subscriber::$called);
+
+        $captured = null;
+        $capture = static function (object $input) use (&$captured): void {
+            $captured = $input;
+        };
+        $wildcard = self::createStub(ListenerProviderInterface::class);
+        $wildcard->method('getListenersForEvent')
+            ->willReturn([$capture]);
+        (new EventDispatcher($wildcard))->dispatch($event);
+        self::assertInstanceOf(NamedEvent::class, $captured);
+
+        $subscriber::$called = false;
+        (new EventDispatcher($provider))->dispatch($captured);
         self::assertTrue($subscriber::$called);
     }
 }
