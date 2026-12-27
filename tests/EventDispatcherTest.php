@@ -24,6 +24,7 @@ use RuntimeException;
 use FastForward\EventDispatcher\Event\NamedEvent;
 use FastForward\EventDispatcher\EventDispatcher;
 use FastForward\EventDispatcher\Event\ErrorEvent;
+use FastForward\EventDispatcher\Listener\SubscriberRegistration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -37,6 +38,7 @@ use Psr\EventDispatcher\StoppableEventInterface;
 #[CoversClass(EventDispatcher::class)]
 #[UsesClass(NamedEvent::class)]
 #[UsesClass(ErrorEvent::class)]
+#[UsesClass(SubscriberRegistration::class)]
 final class EventDispatcherTest extends TestCase
 {
     use ProphecyTrait;
@@ -203,6 +205,38 @@ final class EventDispatcherTest extends TestCase
 
         self::assertSame($event, $result);
         self::assertSame([$event::class, 'secondary:' . $event::class, NamedEvent::class], $event->calls);
+    }
+
+    /**
+     * @return void
+     */
+    #[Test]
+    public function testDispatchSkipsOnlyRegistrationsAlreadyCalledDuringThisDispatch(): void
+    {
+        $event = new stdClass();
+        $calls = [];
+        $handler = static function (object $input) use (&$calls): void {
+            $calls[] = $input;
+        };
+        $shared = new SubscriberRegistration($handler);
+        $namedOnly = new SubscriberRegistration($handler);
+
+        $this->listenerProvider
+            ->getListenersForEvent($event)
+            ->willReturn([$shared])
+            ->shouldBeCalledTimes(2)
+        ;
+        $this->listenerProvider
+            ->getListenersForEvent(new NamedEvent($event))
+            ->willReturn([$shared, $namedOnly])
+            ->shouldBeCalledTimes(2)
+        ;
+
+        $this->dispatcher->dispatch($event);
+        self::assertSame([$event, $event], $calls);
+
+        $this->dispatcher->dispatch($event);
+        self::assertSame([$event, $event, $event, $event], $calls);
     }
 
     /**
