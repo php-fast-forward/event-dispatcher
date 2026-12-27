@@ -53,7 +53,7 @@ No separate GitHub source or version pin is used for either library.
 
 The bundled skill is also synchronized from the local `resources/skills`
 directory, without a package override. Changelog instructions come from the
-GitHub source at `^0.4.0`, discovered through its Composer metadata without a
+GitHub source at `^0.7.1`, discovered through its Composer metadata without a
 skill allowlist. `auto-sync: true` restores these skills after normal Composer
 install/update operations; `composer skills:update` refreshes them explicitly.
 
