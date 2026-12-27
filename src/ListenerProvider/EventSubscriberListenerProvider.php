@@ -135,6 +135,9 @@ final class EventSubscriberListenerProvider implements ListenerProviderInterface
         int $priority = 0,
     ): void {
         $this->subscribedEvents[$eventName] ??= new SplPriorityQueue();
-        $this->subscribedEvents[$eventName]->insert(new SubscriberRegistration($eventSubscriber, $method), $priority);
+        $listener = static function (object $event) use ($eventSubscriber, $method): void {
+            $eventSubscriber->{$method}($event);
+        };
+        $this->subscribedEvents[$eventName]->insert(new SubscriberRegistration($listener), $priority);
     }
 }

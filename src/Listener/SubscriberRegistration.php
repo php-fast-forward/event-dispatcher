@@ -18,8 +18,8 @@ declare(strict_types=1);
 
 namespace FastForward\EventDispatcher\Listener;
 
+use Closure;
 use FastForward\EventDispatcher\Event\NamedEvent;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Give each subscriber registration a stable identity across listener lookups.
@@ -31,12 +31,10 @@ final readonly class SubscriberRegistration
     /**
      * Adapt one subscriber method to a PSR-14 listener.
      *
-     * @param EventSubscriberInterface $subscriber subscriber instance
-     * @param string $method method registered for this event
+     * @param Closure(object): void $listener subscriber callback registered for this event
      */
     public function __construct(
-        private EventSubscriberInterface $subscriber,
-        private string $method
+        private Closure $listener
     ) {}
 
     /**
@@ -46,6 +44,6 @@ final readonly class SubscriberRegistration
      */
     public function __invoke(object $event): void
     {
-        $this->subscriber->{$this->method}($event instanceof NamedEvent ? $event->getEvent() : $event);
+        ($this->listener)($event instanceof NamedEvent ? $event->getEvent() : $event);
     }
 }
