@@ -5,7 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.5] - 2026-12-27
+## [1.1.5] - 2026-12-28
+
+### Changed
+
+- Update the contributor skill to follow Fast Forward Changelog 0.7.x releases
+  starting at 0.7.1.
+
+  ([#31](https://github.com/php-fast-forward/event-dispatcher/pull/31))
 
 ### Fixed
 
